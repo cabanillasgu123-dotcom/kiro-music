@@ -107,3 +107,8 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radiu
 }
 .native a.pill{display:none}
 
+
+/* Celular: una sola columna y barra sin recortes */
+@media (max-width:760px){
+  .app,.app.nopanel{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+}

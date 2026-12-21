@@ -320,7 +320,7 @@
     })();
   }
   function startNative(){
-    KL=KL||Capacitor.registerPlugin('KiroLibrary');
+    KL=KL||Capacitor.Plugins.KiroLibrary;
     $('state').textContent='Leyendo tu música…';
     KL.getSongs().then(function(r){
       var m=metaGet(),have={};
@@ -367,7 +367,7 @@
     lb.setAttribute('role','button');lb.tabIndex=0;
     lb.onclick=function(e){e.preventDefault();startNative()};
     lb.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();startNative()}};
-    MS=Capacitor.registerPlugin('MediaSession');
+    MS=Capacitor.Plugins.MediaSession||null;
     a.addEventListener('loadedmetadata',function(){msMeta();msPos()});
     a.addEventListener('play',function(){msState('playing');msPos()});
     a.addEventListener('pause',function(){msState('paused');msPos()});
@@ -375,7 +375,7 @@
     [['play',function(){a.play().catch(function(){})}],['pause',function(){a.pause()}],
      ['previoustrack',function(){$('prev').click()}],['nexttrack',function(){$('next').click()}],
      ['seekto',function(d){if(d&&d.seekTime!=null)a.currentTime=d.seekTime}]
-    ].forEach(function(p){MS.setActionHandler({action:p[0]},p[1]).catch(function(){})});
+    ].forEach(function(p){if(MS)try{MS.setActionHandler({action:p[0]},p[1])}catch(e){}});
   }
 
   /* ---- Al abrir: recuperar lo guardado ---- */
