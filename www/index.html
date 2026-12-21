@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Kiro Music</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap">
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="logo"><span class="mark" role="img" aria-label="Logo de Kiro Music"></span>Kiro Music</div>
+    <button class="nav on" data-v="home"><svg class="ics" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>Inicio</button>
+    <button class="nav" data-v="taste" aria-label="Tus gustos musicales" title="Tus gustos musicales"><svg class="ics" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"/></svg></button>
+    <p class="note">Tus canciones se quedan en tu dispositivo.</p>
+  </aside>
+
+  <main class="main">
+    <section id="home" class="view">
+      <div class="hero">
+        <h1>Tu música</h1>
+        <label class="addbtn"><svg class="ics" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Agregar canciones<input type="file" id="files" accept="audio/*,.mp3,.mpeg,.mpga,.m4a,.opus,.ogg,.wav,.aac,.flac" multiple></label>
+      </div>
+      <div class="head"><span style="text-align:center">#</span><span>Título</span><span style="text-align:right">Duración</span><span></span></div>
+      <ul id="list"><li class="row empty" style="display:block">Aún no hay canciones. Toca "Agregar canciones" para elegir archivos de audio.</li></ul>
+    </section>
+    <section id="taste" class="view cat" hidden>
+      <div class="hero"><p>Colección</p><h1>Tus gustos musicales</h1></div>
+      <ul id="catalog"></ul>
+    </section>
+  </main>
+
+  <aside class="panel" id="panel" aria-label="Ahora suena">
+    <b>Ahora suena</b>
+    <div class="pc empty" id="pcov" role="img" aria-label="Portada"></div>
+    <div class="pt"><b id="ptitle">Nada sonando</b><small id="psub">Kiro Music</small></div>
+    <div class="lh"><b>Letra</b><span style="display:flex;gap:6px"><button class="pill" id="lysearch" type="button" disabled>Buscar</button><button class="pill" id="lyedit" type="button" disabled>Editar</button></span></div>
+    <div class="lyrics" id="lyrics"></div>
+    <div class="lyed" id="lyedbox" hidden>
+      <textarea id="lytext" aria-label="Letra de la canción" placeholder="Pega aquí la letra. Si trae tiempos como [00:12.50], se sigue sola mientras suena."></textarea>
+      <div><button class="pill" id="lysave" type="button">Guardar</button><button class="pill" id="lycancel" type="button">Cancelar</button></div>
+    </div>
+  </aside>
+
+  <footer class="bar">
+    <div class="np"><div class="cov" id="cov">K</div><div class="npt"><b id="title">Nada sonando</b><small id="state">Kiro Music</small></div><button class="tgl" type="button" aria-pressed="true" aria-label="Mostrar u ocultar la letra" title="Letra"><svg class="ics" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg></button></div>
+    <div class="mid">
+      <div class="ctl">
+        <button class="tog" id="shuf" aria-pressed="false" aria-label="Aleatorio"><svg class="ics" viewBox="0 0 24 24"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
+        <button id="prev" aria-label="Anterior"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6L18 18V6z"/></svg></button>
+        <button class="play" id="play" aria-label="Reproducir"><svg class="ic" id="pi" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+        <button id="next" aria-label="Siguiente"><svg class="ic" viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg></button>
+        <button class="like" id="like" aria-pressed="false" aria-label="Guardar en Tus gustos musicales" title="Guardar en Tus gustos musicales" disabled><svg class="ics" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"/></svg></button>
+        <button class="tog" id="rep" aria-pressed="false" aria-label="Repetir"><svg class="ics" viewBox="0 0 24 24"><path d="M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/></svg></button>
+      </div>
+      <div class="pb"><span id="cur">0:00</span><input type="range" id="seek" min="0" max="100" value="0" step="0.1" aria-label="Progreso"><span id="dur">0:00</span></div>
+    </div>
+    <div class="vol"><svg class="ics vi" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4zM19 5a10 10 0 0 1 0 14M15.5 8.5a5 5 0 0 1 0 7"/></svg><input type="range" id="vol" min="0" max="1" step="0.01" value="0.8" aria-label="Volumen"><button class="tgl" type="button" aria-pressed="true" aria-label="Mostrar u ocultar la letra" title="Letra"><svg class="ics" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg></button></div>
+  </footer>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
