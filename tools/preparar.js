@@ -48,6 +48,25 @@ if (!xml.includes('READ_MEDIA_AUDIO')) {
   xml = xml.replace(re, '$1\n' + perms);
   fs.writeFileSync(manifest, xml);
 }
+if (!xml.includes('android.intent.action.VIEW')) {
+  const filters = `
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="audio/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="audio/*" />
+            </intent-filter>`;
+  if (!xml.includes('</intent-filter>')) {
+    console.error('No encontre el intent-filter de la actividad principal.');
+    process.exit(1);
+  }
+  xml = xml.replace('</intent-filter>', '</intent-filter>' + filters);
+  fs.writeFileSync(manifest, xml);
+}
 const resDir = path.join(androidDir, 'app', 'src', 'main', 'res');
 fs.rmSync(path.join(resDir, 'mipmap-anydpi-v26'), { recursive: true, force: true });
 for (const d of fs.readdirSync(path.join(root, 'icons'))) {
