@@ -79,7 +79,7 @@
     b.disabled=!t;b.setAttribute('aria-pressed',!!(t&&t.fav));
     b.setAttribute('aria-label',t&&t.fav?'Quitar de Tus gustos musicales':'Guardar en Tus gustos musicales');
   }
-  function updateAll(){render();renderFav();updateLike();updatePanel()}
+  function updateAll(){render();renderFav();updateLike();updatePanel();updHid()}
 
   /* ---- Reproducción ---- */
   function load(k,go){
@@ -151,7 +151,7 @@
   }
   function removeTrack(k){
     var t=tracks[k];
-    if(NATIVE)hideNative(t);
+    if(NATIVE){hideNative(t);if(t.mid)showUndo(t.mid)}
     if(db&&t.id!==undefined){try{db.transaction('tracks','readwrite').objectStore('tracks').delete(t.id)}catch(e){}}
     URL.revokeObjectURL(t.url);tracks.splice(k,1);
     if(k===i){
@@ -185,7 +185,7 @@
   a.onplay=function(){$('pi').innerHTML=PAUSE;$('play').setAttribute('aria-label','Pausar');$('state').textContent='Sonando';render()};
   a.onpause=function(){$('pi').innerHTML=PLAY;$('play').setAttribute('aria-label','Reproducir');if(i>=0)$('state').textContent='En pausa';render()};
   a.ontimeupdate=function(){$('cur').textContent=fmt(a.currentTime);syncLyrics();if(a.duration){seek.value=a.currentTime/a.duration*100;fill(seek)}};
-  a.onloadedmetadata=function(){$('dur').textContent=fmt(a.duration)};
+  a.onloadedmetadata=function(){$('dur').textContent=fmt(a.duration);var t=tracks[i];if(t&&!t.dur&&isFinite(a.duration)){t.dur=a.duration;render()}};
   function finish(){if(repeat)load(i,true);else if(i<tracks.length-1||shuffle)step(1);else a.pause()}
   a.onended=finish;
   var errN=0,lastT=-1,still=0;
@@ -319,8 +319,46 @@
       }).catch(function(){}).then(function(){setTimeout(next,15)});
     })();
   }
+  var listening=false,toastT=null;
+  function hidCount(){var m=metaGet();return m.hid?Object.keys(m.hid).length:0}
+  function updHid(){
+    if(!NATIVE)return;
+    var b=$('unhide');
+    if(!b){
+      var h=document.querySelector('#home .hero');if(!h)return;
+      b=document.createElement('button');b.id='unhide';b.type='button';b.className='pill';
+      b.onclick=function(){var m=metaGet();m.hid={};metaPut(m);startNative()};
+      h.appendChild(b);
+    }
+    var n=hidCount();b.style.display=n?'inline-block':'none';
+    b.textContent='Mostrar '+n+(n===1?' canción quitada':' canciones quitadas');
+  }
+  function showUndo(mid){
+    var el=$('toast');
+    if(!el){el=document.createElement('div');el.id='toast';el.className='toast';document.body.appendChild(el)}
+    el.innerHTML='<span>Canción quitada</span><button type="button">Deshacer</button>';
+    el.style.display='flex';
+    el.querySelector('button').onclick=function(){
+      var m=metaGet();if(m.hid)delete m.hid[mid];metaPut(m);el.style.display='none';startNative();
+    };
+    clearTimeout(toastT);toastT=setTimeout(function(){el.style.display='none'},7000);
+  }
+  function openExternal(u){
+    if(!u)return;
+    var seg=u;try{seg=decodeURIComponent(u.split('?')[0])}catch(e){}
+    seg=seg.split('/').pop();
+    if(u.indexOf('content://media/')===0){
+      for(var k=0;k<tracks.length;k++){if(tracks[k].mid&&tracks[k].mid===seg){load(k,true);return}}
+    }
+    var t={name:clean(seg||'Audio'),file:seg,url:Capacitor.convertFileSrc(u),dur:0,fav:false,lyrics:'',artist:'',ready:true,meta:true,native:true,artTried:true};
+    tracks.push(t);load(tracks.length-1,true);
+  }
+  function checkOpened(){
+    try{KL.getOpenedUri().then(function(r){if(r&&r.uri)openExternal(r.uri)}).catch(function(){})}catch(e){}
+  }
   function startNative(){
     KL=KL||Capacitor.Plugins.KiroLibrary;
+    if(!listening){listening=true;try{KL.addListener('openAudio',function(d){if(d&&d.uri)openExternal(d.uri)})}catch(e){}}
     $('state').textContent='Leyendo tu música…';
     KL.getSongs().then(function(r){
       var m=metaGet(),have={};
@@ -337,10 +375,10 @@
       i=cur?tracks.indexOf(cur):-1;
       if(i<0&&tracks.length)load(0,false);else updateAll();
       if(a.paused)$('state').textContent='Kiro Music';
-      loadArt();
+      loadArt();checkOpened();
       try{KL.askNotifications().catch(function(){})}catch(e){}
     }).catch(function(e){
-      var ul=$('list'),msg=String((e&&e.message)||e||'');
+      var ul=$('list'),msg=String((e&&e.message)||e||'');checkOpened();
       if(tracks.length)return;
       if(msg.indexOf('permiso')>=0){
         ul.innerHTML='<li class="row empty" style="display:block">Necesito permiso para leer tu música. <button class="pill" id="askperm" type="button">Dar permiso</button></li>';
