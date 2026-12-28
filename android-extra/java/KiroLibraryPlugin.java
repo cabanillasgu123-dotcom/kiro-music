@@ -4,6 +4,7 @@ import android.Manifest;
 import android.content.ContentUris;
 import android.database.Cursor;
 import android.graphics.Bitmap;
+import android.content.Intent;
 import android.graphics.BitmapFactory;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
@@ -91,6 +92,11 @@ public class KiroLibraryPlugin extends Plugin {
                 selection += " AND (" + MediaStore.MediaColumns.RELATIVE_PATH + " IS NULL OR ("
                     + MediaStore.MediaColumns.RELATIVE_PATH + " NOT LIKE '%Voice Notes%' AND "
                     + MediaStore.MediaColumns.RELATIVE_PATH + " NOT LIKE '%Recordings%'))";
+                // Quita los audios de WhatsApp (solo se ocultan, no se borran)
+                selection += " AND (" + MediaStore.MediaColumns.RELATIVE_PATH + " IS NULL OR "
+                    + MediaStore.MediaColumns.RELATIVE_PATH + " NOT LIKE '%WhatsApp%')"
+                    + " AND " + MediaStore.Audio.Media.DISPLAY_NAME + " NOT LIKE 'AUD-%-WA%'"
+                    + " AND " + MediaStore.Audio.Media.DISPLAY_NAME + " NOT LIKE 'PTT-%-WA%'";
             }
             JSArray songs = new JSArray();
             try (Cursor c = getContext().getContentResolver().query(
@@ -190,6 +196,45 @@ public class KiroLibraryPlugin extends Plugin {
         }
     }
 
+    /* ---------- Abrir audios desde otras apps (Abrir con / Compartir) ---------- */
+    private String uriFrom(Intent i) {
+        if (i == null) {
+            return null;
+        }
+        Uri u = null;
+        String act = i.getAction();
+        if (Intent.ACTION_VIEW.equals(act)) {
+            u = i.getData();
+        } else if (Intent.ACTION_SEND.equals(act)) {
+            u = (Uri) i.getParcelableExtra(Intent.EXTRA_STREAM);
+        }
+        return u == null ? null : u.toString();
+    }
+    @PluginMethod
+    public void getOpenedUri(PluginCall call) {
+        JSObject res = new JSObject();
+        try {
+            Intent i = getActivity().getIntent();
+            String u = uriFrom(i);
+            if (u != null) {
+                res.put("uri", u);
+                i.setAction(Intent.ACTION_MAIN);
+            }
+        } catch (Exception ignored) {
+            // nada
+        }
+        call.resolve(res);
+    }
+    @Override
+    protected void handleOnNewIntent(Intent intent) {
+        super.handleOnNewIntent(intent);
+        String u = uriFrom(intent);
+        if (u != null) {
+            JSObject r = new JSObject();
+            r.put("uri", u);
+            notifyListeners("openAudio", r, true);
+        }
+    }
     /* ---------- Permiso de notificaciones (Android 13+) ---------- */
 
     @PluginMethod
