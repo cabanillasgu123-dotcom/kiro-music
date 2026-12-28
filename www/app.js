@@ -48,13 +48,14 @@
     ul.innerHTML='';
     tracks.forEach(function(t,k){
       var li=document.createElement('li');li.tabIndex=0;if(t.mid)li.dataset.mid=t.mid;li.className='row'+(k===i?' cur'+(a.paused?' paused':''):'');
-      li.innerHTML='<span class="n"></span><div class="t"><div class="cov"></div><div><b></b><small>Kiro Music</small></div></div><span class="d"></span><button class="rm" type="button" aria-label="Quitar canción" title="Quitar">✕</button>';
+      li.innerHTML='<span class="n"></span><div class="t"><div class="cov"></div><div><b></b><small>Kiro Music</small></div></div><span class="d"></span><button class="hr" type="button" aria-label="Favorito"></button><button class="rm" type="button" aria-label="Quitar canción" title="Quitar">✕</button>';
       li.querySelector('.n').innerHTML=(k===i)?'<span class="eq"><i></i><i></i><i></i></span>':(k+1);
       li.querySelector('b').textContent=t.name;li.querySelector('small').textContent=t.artist||'Kiro Music';
       cover(li.querySelector('.cov'),t);
       li.querySelector('.d').textContent=t.dur?fmt(t.dur):'';
       li.onclick=function(){load(k,true)};
       li.onkeydown=function(e){if(e.target===li&&(e.key==='Enter'||e.key===' ')){e.preventDefault();load(k,true)}};
+      var hr=li.querySelector('.hr');hr.textContent=t.fav?'♥':'♡';hr.onclick=function(e){e.stopPropagation();t.fav=!t.fav;persist(t);updateAll()};
       li.querySelector('.rm').onclick=function(e){e.stopPropagation();removeTrack(k)};
       ul.appendChild(li);
     });
@@ -79,7 +80,17 @@
     b.disabled=!t;b.setAttribute('aria-pressed',!!(t&&t.fav));
     b.setAttribute('aria-label',t&&t.fav?'Quitar de Tus gustos musicales':'Guardar en Tus gustos musicales');
   }
-  function updateAll(){render();renderFav();updateLike();updatePanel();updHid()}
+  function recGet(){try{return JSON.parse(localStorage.getItem('kiro-rec')||'[]')}catch(e){return []}}
+  function renderRec(){
+    var box=$('rec');box.innerHTML='';
+    recGet().forEach(function(id){
+      var k=tracks.findIndex(function(t){return t.mid===id});if(k<0)return;
+      var b=document.createElement('button');b.type='button';b.innerHTML='<div class="cov"></div><small></small>';
+      cover(b.firstChild,tracks[k]);b.lastChild.textContent=tracks[k].name;b.onclick=function(){load(k,true)};box.appendChild(b);
+    });
+    $('recbox').hidden=!box.children.length;
+  }
+  function updateAll(){renderRec();render();renderFav();updateLike();updatePanel();updHid()}
 
   /* ---- Reproducción ---- */
   function load(k,go){
@@ -174,6 +185,26 @@
       Array.prototype.forEach.call(document.querySelectorAll('.view'),function(v){v.hidden=v.id!==b.dataset.v});
     };
   });
+  a.addEventListener('play',function(){
+    var t=tracks[i];if(!t||!t.mid)return;
+    var r=recGet().filter(function(x){return x!==t.mid});r.unshift(t.mid);
+    try{localStorage.setItem('kiro-rec',JSON.stringify(r.slice(0,8)))}catch(e){}
+    renderRec();
+  });
+  var hr=new Date().getHours();$('hi').textContent=hr>=5&&hr<12?'Buenos días':hr>=12&&hr<19?'Buenas tardes':'Buenas noches';
+  $('all').onclick=function(){if(!tracks.length)return;shuffle=true;$('shuf').setAttribute('aria-pressed',true);load(Math.floor(Math.random()*tracks.length),true)};
+  $('tclose').onclick=function(){$('trash').hidden=true};
+  var library=[];
+  function removed(){var h=metaGet().hid||{};return library.filter(function(s){return h[s.id]})}
+  function renderTrash(){
+    var ul=$('tlist'),l=removed();ul.innerHTML=l.length?'':'<li>No hay canciones quitadas.</li>';
+    l.forEach(function(s){
+      var li=document.createElement('li');li.innerHTML='<span></span><button class="pill" type="button">Devolver</button>';
+      li.firstChild.textContent=s.title||clean(s.displayName||'Canción');
+      li.lastChild.onclick=function(){var m=metaGet();delete m.hid[s.id];metaPut(m);startNative();renderTrash()};
+      ul.appendChild(li);
+    });
+  }
   $('play').onclick=function(){if(i<0)return;if(a.paused)a.play().catch(function(){});else a.pause()};
   $('prev').onclick=function(){if(a.currentTime>3)a.currentTime=0;else step(-1)};
   $('next').onclick=function(){step(1)};
@@ -320,14 +351,14 @@
     })();
   }
   var listening=false,toastT=null;
-  function hidCount(){var m=metaGet();return m.hid?Object.keys(m.hid).length:0}
+  function hidCount(){return removed().length}
   function updHid(){
     if(!NATIVE)return;
     var b=$('unhide');
     if(!b){
       var h=document.querySelector('#home .hero');if(!h)return;
       b=document.createElement('button');b.id='unhide';b.type='button';b.className='pill';
-      b.onclick=function(){var m=metaGet();m.hid={};metaPut(m);startNative()};
+      b.onclick=function(){renderTrash();$('trash').hidden=false};
       h.appendChild(b);
     }
     var n=hidCount();b.style.display=n?'inline-block':'none';
@@ -361,7 +392,7 @@
     if(!listening){listening=true;try{KL.addListener('openAudio',function(d){if(d&&d.uri)openExternal(d.uri)})}catch(e){}}
     $('state').textContent='Leyendo tu música…';
     KL.getSongs().then(function(r){
-      var m=metaGet(),have={};
+      var m=metaGet(),have={};library=r.songs||[];
       tracks.forEach(function(t){have[t.mid]=1});
       (r.songs||[]).forEach(function(s){
         if(have[s.id]||(m.hid&&m.hid[s.id]))return;
@@ -407,13 +438,14 @@
     lb.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();startNative()}};
     MS=Capacitor.Plugins.MediaSession||null;
     a.addEventListener('loadedmetadata',function(){msMeta();msPos()});
-    a.addEventListener('play',function(){msState('playing');msPos()});
+    a.addEventListener('play',function(){msState('playing');msPos();setTimeout(msHandlers,500)});
     a.addEventListener('pause',function(){msState('paused');msPos()});
     a.addEventListener('seeked',msPos);
-    [['play',function(){a.play().catch(function(){})}],['pause',function(){a.pause()}],
+    function msHandlers(){[['play',function(){a.play().catch(function(){})}],['pause',function(){a.pause()}],
      ['previoustrack',function(){$('prev').click()}],['nexttrack',function(){$('next').click()}],
      ['seekto',function(d){if(d&&d.seekTime!=null)a.currentTime=d.seekTime}]
-    ].forEach(function(p){if(MS)try{MS.setActionHandler({action:p[0]},p[1])}catch(e){}});
+    ].forEach(function(p){if(MS)try{MS.setActionHandler({action:p[0]},p[1])}catch(e){}});}
+    msHandlers();
   }
 
   /* ---- Al abrir: recuperar lo guardado ---- */
