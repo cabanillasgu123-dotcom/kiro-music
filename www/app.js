@@ -10,7 +10,7 @@
   function clean(n){return n.replace(/\.[^.]+$/,'').replace(/[_]/g,' ')}
   function grad(n){var h=0;for(var k=0;k<n.length;k++)h=(h*31+n.charCodeAt(k))%360;return'linear-gradient(135deg,hsl('+h+' 75% 55%),hsl('+((h+50)%360)+' 70% 35%))'}
   function fill(el){el.style.setProperty('--p',(el.max?el.value/el.max*100:0)+'%')}
-  function cover(el,x){var t=typeof x==='string'?{name:x}:x;if(t.coverUrl){el.style.background='#000 url("'+t.coverUrl+'") center/cover';el.textContent=''}else{el.style.background=grad(t.name);el.textContent=t.name.charAt(0).toUpperCase()}}
+  function cover(el,x){var t=typeof x==='string'?{name:x}:x;if(t.coverUrl){el.style.background='#000 url("'+t.coverUrl+'") center/cover';el.textContent=''}else{el.style.background='#000 url("logo.png") center/cover';el.textContent=''}}
 
   /* ---- Guardado en el navegador (IndexedDB) ---- */
   function openDB(cb){
@@ -53,7 +53,7 @@
       li.querySelector('b').textContent=t.name;li.querySelector('small').textContent=t.artist||'Kiro Music';
       cover(li.querySelector('.cov'),t);
       li.querySelector('.d').textContent=t.dur?fmt(t.dur):'';
-      li.onclick=function(){load(k,true)};
+      li.onclick=function(){load(k,true);document.querySelector('.bar').classList.add('full')};
       li.onkeydown=function(e){if(e.target===li&&(e.key==='Enter'||e.key===' ')){e.preventDefault();load(k,true)}};
       var hr=li.querySelector('.hr');hr.textContent=t.fav?'♥':'♡';hr.onclick=function(e){e.stopPropagation();t.fav=!t.fav;persist(t);updateAll()};
       li.querySelector('.rm').onclick=function(e){e.stopPropagation();removeTrack(k)};
@@ -339,6 +339,7 @@
   function hideNative(t){if(!t.mid)return;var m=metaGet();m.hid=m.hid||{};m.hid[t.mid]=1;metaPut(m)}
   function paintArt(t){
     var el=document.querySelector('li[data-mid="'+t.mid+'"] .cov');if(el)cover(el,t);
+    renderRec();
     if(tracks[i]===t){cover($('cov'),t);cover($('pcov'),t);msMeta()}
   }
   function loadArt(){
@@ -462,5 +463,33 @@
       });
       if(tracks.length&&i<0)load(0,false);else updateAll();
     });
+  });
+})();
+
+/* Reproductor grande y colores */
+(function(){
+  var $=function(id){return document.getElementById(id)},root=document.documentElement,bar=document.querySelector('.bar');
+  document.querySelector('.np').addEventListener('click',function(e){if(!e.target.closest('.tgl'))bar.classList.add('full')});
+  $('down').onclick=function(){bar.classList.remove('full')};
+  Array.prototype.forEach.call(bar.querySelectorAll('.tgl'),function(b){b.addEventListener('click',function(){bar.classList.remove('full')})});
+  function rgb(h){return [1,3,5].map(function(n){return parseInt(h.substr(n,2),16)})}
+  function light(h){var c=rgb(h);return c[0]*.299+c[1]*.587+c[2]*.114>140}
+  function apply(bg,ac){
+    var l=light(bg),ink=l?'#111111':'#ffffff';
+    function mix(p){return 'color-mix(in srgb,'+bg+','+ink+' '+p+'%)'}
+    var v={'--bg':bg,'--panel':bg,'--side':mix(5),'--hover':mix(12),'--track':mix(25),'--ink':ink,'--muted':mix(65),'--accent':ac,'--accent2':ac,'--onac':light(ac)?'#000000':'#ffffff'};
+    for(var k in v)root.style.setProperty(k,v[k]);
+    $('cbg').value=bg;$('cac').value=ac;
+    try{localStorage.setItem('kiro-color',JSON.stringify([bg,ac]))}catch(e){}
+  }
+  var s=['#000000','#19c3ff'];try{s=JSON.parse(localStorage.getItem('kiro-color'))||s}catch(e){}
+  apply(s[0],s[1]);
+  $('palette').onclick=function(){$('colors').hidden=!$('colors').hidden};
+  $('cbg').oninput=function(){apply(this.value,$('cac').value)};
+  $('cac').oninput=function(){apply($('cbg').value,this.value)};
+  ['#000000','#ffffff','#ffd60a','#c1121f','#0a1f5c','#1b7f3b','#6a1b9a','#ff5fa2'].forEach(function(c){
+    var b=document.createElement('button');b.type='button';b.style.background=c;b.setAttribute('aria-label','Fondo '+c);
+    b.onclick=function(){var a=$('cac').value;if(c==='#ffffff'||c==='#ffd60a')a='#111111';else if(a==='#111111')a='#ffffff';apply(c,a)};
+    $('sw').appendChild(b);
   });
 })();
