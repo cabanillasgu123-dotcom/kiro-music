@@ -78,5 +78,15 @@ for (const d of fs.readdirSync(path.join(root, 'icons'))) {
 }
 
 console.log('\n[4/4] Sincronizando la pagina con la app...');
+fs.cpSync(path.join(root, 'android-extra', 'res'), resDir, { recursive: true });
+let man = fs.readFileSync(manifest, 'utf8');
+if (!man.includes('KiroWidget')) {
+  man = man.replace('</application>', `    <receiver android:name=".KiroWidget" android:exported="true" android:label="Kiro Music">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/kiro_widget_info" />
+        </receiver>
+    </application>`);
+  fs.writeFileSync(manifest, man);
+}
 run('npx cap sync android');
 console.log('\nListo. Ahora abre la carpeta "android" con Android Studio.');

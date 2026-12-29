@@ -39,6 +39,30 @@ import java.io.ByteArrayOutputStream;
 )
 public class KiroLibraryPlugin extends Plugin {
 
+    private static KiroLibraryPlugin instance;
+
+    @Override
+    public void load() {
+        instance = this;
+    }
+
+    static boolean widgetAction(String action) {
+        if (instance == null) {
+            return false;
+        }
+        JSObject o = new JSObject();
+        o.put("action", action);
+        instance.notifyListeners("widget", o);
+        return true;
+    }
+
+    @PluginMethod
+    public void setWidget(PluginCall call) {
+        KiroWidget.update(getContext(), call.getString("title"), call.getString("artist"),
+            Boolean.TRUE.equals(call.getBoolean("playing", false)), call.getString("art", ""));
+        call.resolve();
+    }
+
     private String musicAlias() {
         return Build.VERSION.SDK_INT >= 33 ? "audio" : "storage";
     }
