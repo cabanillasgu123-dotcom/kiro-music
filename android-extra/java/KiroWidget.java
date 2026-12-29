@@ -37,6 +37,18 @@ public class KiroWidget extends AppWidgetProvider {
         super.onReceive(c, i);
     }
 
+    private static Bitmap round(Bitmap src) {
+        int n = Math.min(src.getWidth(), src.getHeight());
+        Bitmap sq = Bitmap.createBitmap(src, (src.getWidth() - n) / 2, (src.getHeight() - n) / 2, n, n);
+        Bitmap small = Bitmap.createScaledBitmap(sq, 300, 300, true);
+        Bitmap out = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888);
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        p.setShader(new android.graphics.BitmapShader(small,
+            android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP));
+        new android.graphics.Canvas(out).drawRoundRect(new android.graphics.RectF(0, 0, 300, 300), 48, 48, p);
+        return out;
+    }
+
     private static PendingIntent button(Context c, String action) {
         Intent i = new Intent(c, KiroWidget.class).setAction("kiro." + action);
         return PendingIntent.getBroadcast(c, 0, i,
@@ -54,7 +66,7 @@ public class KiroWidget extends AppWidgetProvider {
             byte[] b = Base64.decode(art, Base64.DEFAULT);
             Bitmap bmp = BitmapFactory.decodeByteArray(b, 0, b.length);
             if (bmp != null) {
-                v.setImageViewBitmap(R.id.w_art, bmp);
+                v.setImageViewBitmap(R.id.w_art, round(bmp));
             }
         }
         v.setOnClickPendingIntent(R.id.w_prev, button(c, "prev"));
